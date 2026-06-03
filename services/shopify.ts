@@ -111,7 +111,7 @@ export async function getProducts(collectionHandle?: string) {
 
   try {
     const variables = collectionHandle ? { handle: collectionHandle } : {};
-    const response = await shopifyClient.request(query, variables);
+    const response = await shopifyClient.request(query, variables as any);
     const products = collectionHandle
       ? response.data.collection?.products.edges || []
       : response.data.products.edges || [];

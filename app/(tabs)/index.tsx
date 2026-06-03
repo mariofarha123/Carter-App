@@ -86,7 +86,7 @@ type ShopCategory = {
 type ExploreStyle = {
   id: string;
   label: string;
-  image: ImageSourcePropType;
+  image: string | ImageSourcePropType;
   handle: string;
   accentColor: string;
 };
@@ -1207,7 +1207,11 @@ function ExploreStylesSection({
             activeOpacity={0.86}
           >
             <Image
-              source={{ uri: style.image }}
+              source={
+                typeof style.image === "string"
+                  ? { uri: style.image }
+                  : style.image
+              }
               style={styles.exploreImage}
               resizeMode="cover"
             />
