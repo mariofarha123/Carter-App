@@ -71,14 +71,14 @@ type AgeCategory = {
   label: string;
   sub: string;
   bg: string;
-  image: ImageSourcePropType;
+  image: string;
   handle: string;
 };
 
 type ShopCategory = {
   id: string;
   label: string;
-  image: ImageSourcePropType;
+  image: string;
   bg: string;
   handle: string;
 };
@@ -94,7 +94,7 @@ type ExploreStyle = {
 type TinyEssential = {
   id: string;
   title: string;
-  image: ImageSourcePropType;
+  image: string;
   handle: string;
   accentColor: string;
 };
@@ -105,7 +105,7 @@ type OurBrand = {
   logoText: string;
   tagline: string;
   handle: string;
-  image: ImageSourcePropType;
+  image: string;
   bg: string;
   color: string;
 };
@@ -176,7 +176,7 @@ const AGE_GROUPS: AgeCategory[] = [
     label: "Baby Girl",
     sub: "NB-24M",
     bg: "#FBE4E1",
-    image: require("../../assets/images/age/baby-g.webp"),
+    image: "https://via.placeholder.com/200x200?text=Baby+Girl",
     handle: "baby-girl",
   },
   {
@@ -184,7 +184,7 @@ const AGE_GROUPS: AgeCategory[] = [
     label: "Baby Boy",
     sub: "NB-24M",
     bg: "#EAF3F4",
-    image: require("../../assets/images/age/baby-b.webp"),
+    image: "https://via.placeholder.com/200x200?text=Baby+Boy",
     handle: "baby-boy",
   },
   {
@@ -192,7 +192,7 @@ const AGE_GROUPS: AgeCategory[] = [
     label: "Toddler Girl",
     sub: "2T-4T",
     bg: "#FBE4E1",
-    image: require("../../assets/images/age/toddler-g.webp"),
+    image: "https://via.placeholder.com/200x200?text=Toddler+Girl",
     handle: "toddler-girl",
   },
   {
@@ -200,7 +200,7 @@ const AGE_GROUPS: AgeCategory[] = [
     label: "Toddler Boy",
     sub: "2T-4T",
     bg: "#EAF3F4",
-    image: require("../../assets/images/age/toddler-b.webp"),
+    image: "https://via.placeholder.com/200x200?text=Toddler+Boy",
     handle: "toddler-boy",
   },
   {
@@ -208,7 +208,7 @@ const AGE_GROUPS: AgeCategory[] = [
     label: "Kid Girl",
     sub: "4-8",
     bg: "#FBE4E1",
-    image: require("../../assets/images/age/kid-g.webp"),
+    image: "https://via.placeholder.com/200x200?text=Kid+Girl",
     handle: "kid-girl",
   },
   {
@@ -216,7 +216,7 @@ const AGE_GROUPS: AgeCategory[] = [
     label: "Kid Boy",
     sub: "4-8",
     bg: "#EAF3F4",
-    image: require("../../assets/images/age/kid-b.webp"),
+    image: "https://via.placeholder.com/200x200?text=Kid+Boy",
     handle: "kid-boy",
   },
 ];
@@ -225,77 +225,77 @@ const SHOP_CATEGORIES: ShopCategory[] = [
   {
     id: "sets",
     label: "Sets",
-    image: require("../../assets/images/category/sets.webp"),
+    image: "https://via.placeholder.com/200x200?text=Sets",
     bg: "#EAF3F4",
     handle: "sets",
   },
   {
     id: "pajamas",
     label: "Pajamas",
-    image: require("../../assets/images/category/pajamas.webp"),
+    image: "https://via.placeholder.com/200x200?text=Pajamas",
     bg: "#FBE4E1",
     handle: "pajamas",
   },
   {
     id: "bottoms",
     label: "Bottoms",
-    image: require("../../assets/images/category/bottoms.webp"),
+    image: "https://via.placeholder.com/200x200?text=Bottoms",
     bg: "#FCE9DD",
     handle: "bottoms",
   },
   {
     id: "sleep-play",
     label: "Sleep & Play",
-    image: require("../../assets/images/category/sleepandplay.webp"),
+    image: "https://via.placeholder.com/200x200?text=Sleep+Play",
     bg: "#D9E7EA",
     handle: "sleep-play",
   },
   {
     id: "jackets",
     label: "Jackets",
-    image: require("../../assets/images/category/jackets.webp"),
+    image: "https://via.placeholder.com/200x200?text=Jackets",
     bg: "#FFF8F1",
     handle: "jackets",
   },
   {
     id: "tops",
     label: "Tops",
-    image: require("../../assets/images/category/tops.webp"),
+    image: "https://via.placeholder.com/200x200?text=Tops",
     bg: "#EAF3F4",
     handle: "tops",
   },
   {
     id: "underwear-socks",
     label: "Underwear & Socks",
-    image: require("../../assets/images/category/underwearandsocks.webp"),
+    image: "https://via.placeholder.com/200x200?text=Underwear+Socks",
     bg: "#FBE4E1",
     handle: "underwear-socks",
   },
   {
     id: "bodysuits",
     label: "Bodysuits",
-    image: require("../../assets/images/category/bodysuits.webp"),
+    image: "https://via.placeholder.com/200x200?text=Bodysuits",
     bg: "#FCE9DD",
     handle: "bodysuits",
   },
   {
     id: "dresses",
     label: "Dresses",
-    image: require("../../assets/images/category/dresses.webp"),
+    image: "https://via.placeholder.com/200x200?text=Dresses",
     bg: "#FBE4E1",
     handle: "dresses",
   },
   {
     id: "swimwear",
     label: "Swimwear",
-    image: require("../../assets/images/category/swimwear.webp"),
+    image: "https://via.placeholder.com/200x200?text=Swimwear",
     bg: "#FFF8F1",
     handle: "swimwear",
   },
   {
     id: "sunglasses",
     label: "Sunglasses",
-    image: require("../../assets/images/category/sunglasses.webp"),
+    image: "https://via.placeholder.com/200x200?text=Sunglasses",
     bg: "#EAF3F4",
     handle: "sunglasses",
   },
@@ -307,49 +307,49 @@ const EXPLORE_STYLES: ExploreStyle[] = [
     label: "Sleep & Play",
     handle: "sleep-play",
     accentColor: COLORS.blueMid,
-    image: require("../../assets/images/explore-styles/sleepandplay.webp"),
+    image: "https://via.placeholder.com/200x200?text=Sleep+Play",
   },
   {
     id: "bodysuits",
     label: "Bodysuits",
     handle: "bodysuits",
     accentColor: COLORS.pinkAccent,
-    image: require("../../assets/images/explore-styles/bodysuits.webp"),
+    image: "https://via.placeholder.com/200x200?text=Bodysuits",
   },
   {
     id: "rompers-dresses",
     label: "Rompers & Dresses",
     handle: "rompers-dresses",
     accentColor: COLORS.orange,
-    image: require("../../assets/images/explore-styles/rompersanddresses.webp"),
+    image: "https://via.placeholder.com/200x200?text=Rompers+Dresses",
   },
   {
     id: "jeans",
     label: "Jeans",
     handle: "jeans",
     accentColor: COLORS.blue,
-    image: require("../../assets/images/explore-styles/jeans.webp"),
+    image: "https://via.placeholder.com/200x200?text=Jeans",
   },
   {
     id: "shorts",
     label: "Shorts",
     handle: "shorts",
     accentColor: COLORS.pinkAccent,
-    image: require("../../assets/images/explore-styles/shorts.webp"),
+    image: "https://via.placeholder.com/200x200?text=Shorts",
   },
   {
     id: "swim",
     label: "Swim",
     handle: "swim",
     accentColor: COLORS.orange,
-    image: require("../../assets/images/explore-styles/swim.webp"),
+    image: "https://via.placeholder.com/200x200?text=Swim",
   },
   {
     id: "clearance",
     label: "Clearance",
     handle: "clearance",
     accentColor: COLORS.sale,
-    image: require("../../assets/images/explore-styles/clearance.webp"),
+    image: "https://via.placeholder.com/200x200?text=Clearance",
   },
 ];
 
@@ -359,21 +359,21 @@ const TINY_ESSENTIALS: TinyEssential[] = [
     title: "NEWBORN ESSENTIALS BABY GIRL",
     handle: "newborn-essentials-baby-girl",
     accentColor: COLORS.pinkAccent,
-    image: require("../../assets/images/tiny-essentials/newborn-girl.webp"),
+    image: "https://via.placeholder.com/200x200?text=Newborn+Girl",
   },
   {
     id: "baby-neutrals",
     title: "BABY NEUTRALS",
     handle: "baby-neutrals",
     accentColor: COLORS.orange,
-    image: require("../../assets/images/tiny-essentials/baby-neutrals.webp"),
+    image: "https://via.placeholder.com/200x200?text=Baby+Neutrals",
   },
   {
     id: "newborn-essentials-baby-boy",
     title: "NEWBORN ESSENTIALS BABY BOY",
     handle: "newborn-essentials-baby-boy",
     accentColor: COLORS.blueMid,
-    image: require("../../assets/images/tiny-essentials/newborn-boy.webp"),
+    image: "https://via.placeholder.com/200x200?text=Newborn+Boy",
   },
 ];
 
@@ -384,7 +384,7 @@ const OUR_BRANDS: OurBrand[] = [
     logoText: "carter's",
     tagline: "Everyday baby & kid favorites for all their little moments.",
     handle: "carters",
-    image: require("../../assets/images/brands/carters.webp"),
+    image: "https://via.placeholder.com/200x200?text=Carter%27s",
     bg: "#EAF3F4",
     color: COLORS.blue,
   },
@@ -394,7 +394,7 @@ const OUR_BRANDS: OurBrand[] = [
     logoText: "oshkosh",
     tagline: "Iconic denim looks and playful outfits made for adventure.",
     handle: "oshkosh-1",
-    image: require("../../assets/images/brands/oshkosh.webp"),
+    image: "https://via.placeholder.com/200x200?text=OshKosh",
     bg: "#FCE9DD",
     color: COLORS.orange,
   },
@@ -404,7 +404,7 @@ const OUR_BRANDS: OurBrand[] = [
     logoText: "little planet",
     tagline: "Organic cotton essentials with a calm, thoughtful feel.",
     handle: "little-planet",
-    image: require("../../assets/images/brands/little-planet.webp"),
+    image: "https://via.placeholder.com/200x200?text=Little+Planet",
     bg: "#FFF8F1",
     color: COLORS.textDark,
   },
@@ -414,7 +414,7 @@ const OUR_BRANDS: OurBrand[] = [
     logoText: "purely soft",
     tagline: "Ultra-soft comfort pieces designed for cozy everyday wear.",
     handle: "purely-soft",
-    image: require("../../assets/images/brands/purely-soft.webp"),
+    image: "https://via.placeholder.com/200x200?text=PurelySoft",
     bg: "#FBE4E1",
     color: COLORS.pinkAccent,
   },
@@ -907,7 +907,7 @@ function AgeRow({ onPress }: { onPress?: (category: AgeCategory) => void }) {
           >
             <View style={[styles.ageCircle, { backgroundColor: category.bg }]}>
               <Image
-                source={category.image}
+                source={{ uri: category.image }}
                 style={styles.ageImage}
                 resizeMode="cover"
               />
@@ -1097,7 +1097,7 @@ function ShopCategorySection({
             </View>
 
             <Image
-              source={featuredCategory.image}
+              source={{ uri: featuredCategory.image }}
               style={styles.categoryFeatureImage}
               resizeMode="cover"
             />
@@ -1141,7 +1141,7 @@ function ShopCategorySection({
               ]}
             >
               <Image
-                source={category.image}
+                source={{ uri: category.image }}
                 style={styles.categoryMiniImage}
                 resizeMode="cover"
               />
@@ -1207,7 +1207,7 @@ function ExploreStylesSection({
             activeOpacity={0.86}
           >
             <Image
-              source={style.image}
+              source={{ uri: style.image }}
               style={styles.exploreImage}
               resizeMode="cover"
             />
@@ -1267,7 +1267,7 @@ function TinyEssentialsSection({
               activeOpacity={0.86}
             >
               <Image
-                source={item.image}
+                source={{ uri: item.image }}
                 style={styles.tinyImage}
                 resizeMode="cover"
               />
@@ -1344,7 +1344,7 @@ function OurBrandsSection({
           >
             <View style={styles.brandImageWrap}>
               <Image
-                source={brand.image}
+                source={{ uri: brand.image }}
                 style={styles.brandImage}
                 resizeMode="cover"
               />

@@ -8,3 +8,116 @@ export const shopifyClient = createStorefrontApiClient({
   apiVersion: extra?.SHOPIFY_API_VERSION,
   publicAccessToken: extra?.SHOPIFY_TOKEN,
 });
+
+export async function getCollections() {
+  const query = `
+    query getCollections {
+      collections(first: 50) {
+        edges {
+          node {
+            id
+            title
+            handle
+            image {
+              url
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  try {
+    const response = await shopifyClient.request(query);
+    return response.data.collections.edges.map((edge: any) => edge.node);
+  } catch (error) {
+    console.error("Error fetching collections:", error);
+    return [];
+  }
+}
+
+export async function getProducts(collectionHandle?: string) {
+  const query = collectionHandle
+    ? `
+    query getProducts($handle: String!) {
+      collection(handle: $handle) {
+        products(first: 20) {
+          edges {
+            node {
+              id
+              title
+              handle
+              images(first: 1) {
+                edges {
+                  node {
+                    url
+                  }
+                }
+              }
+              variants(first: 1) {
+                edges {
+                  node {
+                    price {
+                      amount
+                      currencyCode
+                    }
+                    compareAtPrice {
+                      amount
+                      currencyCode
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  `
+    : `
+    query getProducts {
+      products(first: 20) {
+        edges {
+          node {
+            id
+            title
+            handle
+            images(first: 1) {
+              edges {
+                node {
+                  url
+                }
+              }
+            }
+            variants(first: 1) {
+              edges {
+                node {
+                  price {
+                    amount
+                    currencyCode
+                  }
+                  compareAtPrice {
+                    amount
+                    currencyCode
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  try {
+    const variables = collectionHandle ? { handle: collectionHandle } : {};
+    const response = await shopifyClient.request(query, variables);
+    const products = collectionHandle
+      ? response.data.collection?.products.edges || []
+      : response.data.products.edges || [];
+    return products.map((edge: any) => edge.node);
+  } catch (error) {
+    console.error("Error fetching products:", error);
+    return [];
+  }
+}
