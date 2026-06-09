@@ -18,6 +18,7 @@ export async function getCollections() {
             id
             title
             handle
+            description
             image {
               url
             }
@@ -47,25 +48,18 @@ export async function getProducts(collectionHandle?: string) {
               id
               title
               handle
-              images(first: 1) {
-                edges {
-                  node {
-                    url
-                  }
-                }
+              publishedAt
+              featuredImage {
+                url
               }
-              variants(first: 1) {
-                edges {
-                  node {
-                    price {
-                      amount
-                      currencyCode
-                    }
-                    compareAtPrice {
-                      amount
-                      currencyCode
-                    }
-                  }
+              priceRange {
+                minVariantPrice {
+                  amount
+                  currencyCode
+                }
+                maxVariantPrice {
+                  amount
+                  currencyCode
                 }
               }
             }
@@ -82,25 +76,18 @@ export async function getProducts(collectionHandle?: string) {
             id
             title
             handle
-            images(first: 1) {
-              edges {
-                node {
-                  url
-                }
-              }
+            publishedAt
+            featuredImage {
+              url
             }
-            variants(first: 1) {
-              edges {
-                node {
-                  price {
-                    amount
-                    currencyCode
-                  }
-                  compareAtPrice {
-                    amount
-                    currencyCode
-                  }
-                }
+            priceRange {
+              minVariantPrice {
+                amount
+                currencyCode
+              }
+              maxVariantPrice {
+                amount
+                currencyCode
               }
             }
           }
@@ -118,6 +105,54 @@ export async function getProducts(collectionHandle?: string) {
     return products.map((edge: any) => edge.node);
   } catch (error) {
     console.error("Error fetching products:", error);
+    return [];
+  }
+}
+
+export async function getShopMetafields(namespace?: string) {
+  const query = namespace
+    ? `
+    query getShopMetafields($ns: String!) {
+      shop {
+        metafields(first: 50, namespace: $ns) {
+          edges {
+            node {
+              id
+              namespace
+              key
+              value
+              type
+            }
+          }
+        }
+      }
+    }
+  `
+    : `
+    query getShopMetafields {
+      shop {
+        metafields(first: 50) {
+          edges {
+            node {
+              id
+              namespace
+              key
+              value
+              type
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  try {
+    const variables = namespace ? { ns: namespace } : {};
+    const response = await shopifyClient.request(query, variables as any);
+    const edges = response.data.shop?.metafields?.edges || [];
+    return edges.map((edge: any) => edge.node);
+  } catch (error) {
+    console.error("Error fetching shop metafields:", error);
     return [];
   }
 }

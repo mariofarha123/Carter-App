@@ -1,4 +1,4 @@
-import { shopifyClient } from "@/services/shopify";
+import { shopifyClient, getCollections, getProducts, getShopMetafields } from "@/services/shopify";
 import { Ionicons } from "@expo/vector-icons";
 import {
   type ComponentProps,
@@ -50,6 +50,16 @@ const COLORS = {
   textLight: "#9A8F8B",
   sale: "#D65A50",
 };
+
+const PLACEHOLDER_IMAGE = "https://via.placeholder.com/400x400?text=Image";
+const CATEGORY_BG_COLORS = [
+  "#FBE4E1",
+  "#EAF3F4",
+  "#FFF3EF",
+  "#E8F4F4",
+  "#F0E9FF",
+  "#FFF6E5",
+];
 
 const FONT = Platform.select({ ios: "System", android: "Roboto" });
 
@@ -615,116 +625,18 @@ function HeroWaterDropDots({
 }
 
 function HeroBanner({
+  items = HERO_BANNERS,
   onShopNow,
 }: {
+  items?: HeroBannerItem[];
   onShopNow?: (banner: HeroBannerItem) => void;
 }) {
-  const [active, setActive] = useState(0);
+  const banner = items.length > 0 ? items[0] : HERO_BANNERS[0];
+  const activeBg = banner?.bg || COLORS.offWhite;
 
-  const scrollX = useRef(new Animated.Value(0)).current;
-  const listRef = useRef<FlatList<HeroBannerItem>>(null);
-  const activeRef = useRef(0);
-  const slideIndexRef = useRef(0);
-  const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isDraggingRef = useRef(false);
-
-  const activeBg = HERO_BANNERS[active]?.bg || COLORS.offWhite;
-  const activeAccentColor = HERO_BANNERS[active]?.accentColor || COLORS.blue;
-
-  const updateActive = useCallback((nextIndex: number) => {
-    const realIndex = nextIndex % HERO_BANNERS.length;
-
-    if (activeRef.current !== realIndex) {
-      activeRef.current = realIndex;
-      setActive(realIndex);
-    }
-  }, []);
-
-  const stopAutoPlay = useCallback(() => {
-    if (autoTimerRef.current) {
-      clearTimeout(autoTimerRef.current);
-      autoTimerRef.current = null;
-    }
-  }, []);
-
-  const goToSlide = useCallback(
-    (index: number) => {
-      const safeIndex = index % HERO_BANNERS.length;
-      slideIndexRef.current = safeIndex;
-
-      listRef.current?.scrollToOffset({
-        offset: safeIndex * SCREEN_W,
-        animated: true,
-      });
-
-      updateActive(safeIndex);
-    },
-    [updateActive],
-  );
-
-  const goToNextSlide = useCallback(() => {
-    if (isDraggingRef.current) return;
-
-    const nextIndex = (slideIndexRef.current + 1) % HERO_BANNERS.length;
-    goToSlide(nextIndex);
-  }, [goToSlide]);
-
-  const startAutoPlay = useCallback(() => {
-    stopAutoPlay();
-
-    autoTimerRef.current = setTimeout(() => {
-      goToNextSlide();
-      startAutoPlay();
-    }, 4200);
-  }, [goToNextSlide, stopAutoPlay]);
-
-  useEffect(() => {
-    startAutoPlay();
-
-    return () => {
-      stopAutoPlay();
-    };
-  }, [startAutoPlay, stopAutoPlay]);
-
-  const handleHeroScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const index = Math.round(e.nativeEvent.contentOffset.x / SCREEN_W);
-      updateActive(index);
-    },
-    [updateActive],
-  );
-
-  const animatedHeroScroll = useMemo(
-    () =>
-      Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-        useNativeDriver: true,
-        listener: handleHeroScroll,
-      }),
-    [handleHeroScroll, scrollX],
-  );
-
-  const handleScrollBeginDrag = () => {
-    isDraggingRef.current = true;
-    stopAutoPlay();
-  };
-
-  const handleMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const index = Math.round(e.nativeEvent.contentOffset.x / SCREEN_W);
-    slideIndexRef.current = index;
-    updateActive(index);
-    isDraggingRef.current = false;
-    startAutoPlay();
-  };
-
-  const renderHeroSlide = ({
-    item: banner,
-    index,
-  }: {
-    item: HeroBannerItem;
-    index: number;
-  }) => {
-    return (
-      <View style={[styles.heroSlide, { backgroundColor: banner.bg }]}>
+  return (
+    <View style={[styles.heroContainer, { backgroundColor: activeBg }]}> 
+      <View style={[styles.heroSlide, { backgroundColor: banner.bg }]}> 
         <View
           style={[
             styles.heroBlobPrimary,
@@ -734,7 +646,7 @@ function HeroBanner({
 
         <View style={styles.heroPatternWrap}>
           {Array.from({ length: 18 }).map((_, dotIndex) => (
-            <View key={`${index}-dot-${dotIndex}`} style={styles.heroDotBg} />
+            <View key={`hero-dot-${dotIndex}`} style={styles.heroDotBg} />
           ))}
         </View>
 
@@ -807,38 +719,6 @@ function HeroBanner({
           </View>
         </View>
       </View>
-    );
-  };
-
-  return (
-    <View style={[styles.heroContainer, { backgroundColor: activeBg }]}>
-      <AnimatedFlatList
-        ref={listRef}
-        data={HERO_BANNERS}
-        horizontal
-        pagingEnabled
-        bounces={false}
-        decelerationRate="fast"
-        disableIntervalMomentum
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={(item) => item.id}
-        renderItem={renderHeroSlide}
-        onScroll={animatedHeroScroll}
-        onScrollBeginDrag={handleScrollBeginDrag}
-        onMomentumScrollEnd={handleMomentumEnd}
-        scrollEventThrottle={16}
-        initialNumToRender={3}
-        maxToRenderPerBatch={3}
-        windowSize={3}
-        removeClippedSubviews
-        getItemLayout={(_, index) => ({
-          length: SCREEN_W,
-          offset: SCREEN_W * index,
-          index,
-        })}
-      />
-
-      <HeroWaterDropDots scrollX={scrollX} accentColor={activeAccentColor} />
     </View>
   );
 }
@@ -885,7 +765,13 @@ function PromoStrip() {
   );
 }
 
-function AgeRow({ onPress }: { onPress?: (category: AgeCategory) => void }) {
+function AgeRow({
+  categories = AGE_GROUPS,
+  onPress,
+}: {
+  categories?: AgeCategory[];
+  onPress?: (category: AgeCategory) => void;
+}) {
   return (
     <View style={styles.sectionBlock}>
       <SectionHeader
@@ -898,7 +784,7 @@ function AgeRow({ onPress }: { onPress?: (category: AgeCategory) => void }) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.ageRow}
       >
-        {AGE_GROUPS.map((category) => (
+        {categories.map((category) => (
           <TouchableOpacity
             key={category.id}
             style={styles.ageItem}
@@ -1013,10 +899,12 @@ function ProductCard({
 }
 
 function TopPicksSection({
+  products = TOP_PICKS,
   onSeeAll,
   onProductPress,
   onWishlist,
 }: {
+  products?: Product[];
   onSeeAll?: () => void;
   onProductPress?: (product: Product) => void;
   onWishlist?: (id: string, value: boolean) => void;
@@ -1039,7 +927,7 @@ function TopPicksSection({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.topPicksRow}
       >
-        {TOP_PICKS.map((item) => (
+        {products.map((item) => (
           <ProductCard
             key={item.id}
             item={item}
@@ -1053,12 +941,14 @@ function TopPicksSection({
 }
 
 function ShopCategorySection({
+  categories = SHOP_CATEGORIES,
   onPress,
 }: {
+  categories?: ShopCategory[];
   onPress?: (category: ShopCategory) => void;
 }) {
-  const featuredCategory = SHOP_CATEGORIES[0];
-  const gridCategories = SHOP_CATEGORIES.slice(1);
+  const featuredCategory = categories[0];
+  const gridCategories = categories.slice(1);
 
   return (
     <View style={styles.categorySectionBlock}>
@@ -1177,8 +1067,10 @@ function ShopCategorySection({
 }
 
 function ExploreStylesSection({
+  items = EXPLORE_STYLES,
   onPress,
 }: {
+  items?: ExploreStyle[];
   onPress?: (style: ExploreStyle) => void;
 }) {
   return (
@@ -1199,7 +1091,7 @@ function ExploreStylesSection({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.exploreRow}
       >
-        {EXPLORE_STYLES.map((style) => (
+        {items.map((style) => (
           <TouchableOpacity
             key={style.id}
             style={styles.exploreCard}
@@ -1242,8 +1134,10 @@ function ExploreStylesSection({
 }
 
 function TinyEssentialsSection({
+  items = TINY_ESSENTIALS,
   onPress,
 }: {
+  items?: TinyEssential[];
   onPress?: (item: TinyEssential) => void;
 }) {
   return (
@@ -1260,7 +1154,7 @@ function TinyEssentialsSection({
       />
 
       <View style={styles.tinyGrid}>
-        {TINY_ESSENTIALS.map((item, index) => {
+        {items.map((item, index) => {
           const isLarge = index === 0;
 
           return (
@@ -1317,8 +1211,10 @@ function TinyEssentialsSection({
 }
 
 function OurBrandsSection({
+  brands = OUR_BRANDS,
   onPress,
 }: {
+  brands?: OurBrand[];
   onPress?: (brand: OurBrand) => void;
 }) {
   return (
@@ -1339,7 +1235,7 @@ function OurBrandsSection({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.brandsRow}
       >
-        {OUR_BRANDS.map((brand) => (
+        {brands.map((brand) => (
           <TouchableOpacity
             key={brand.id}
             style={[styles.brandShowcaseCard, { backgroundColor: brand.bg }]}
@@ -1417,10 +1313,12 @@ function OurBrandsSection({
 }
 
 function LatestCollectionSection({
+  products = LATEST_COLLECTION,
   onSeeAll,
   onProductPress,
   onWishlist,
 }: {
+  products?: Product[];
   onSeeAll?: () => void;
   onProductPress?: (product: Product) => void;
   onWishlist?: (id: string, value: boolean) => void;
@@ -1456,7 +1354,7 @@ function LatestCollectionSection({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.latestRow}
       >
-        {LATEST_COLLECTION.map((item) => (
+        {products.map((item) => (
           <ProductCard
             key={item.id}
             item={item}
@@ -1546,6 +1444,14 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [rawResponse, setRawResponse] = useState<string | null>(null);
+  const [heroBanners, setHeroBanners] = useState<HeroBannerItem[]>(HERO_BANNERS);
+  const [shopCategories, setShopCategories] = useState<ShopCategory[]>(SHOP_CATEGORIES);
+  const [topPicksProducts, setTopPicksProducts] = useState<Product[]>(TOP_PICKS);
+  const [latestCollectionProducts, setLatestCollectionProducts] = useState<Product[]>(LATEST_COLLECTION);
+  const [ageGroups, setAgeGroups] = useState<AgeCategory[]>(AGE_GROUPS);
+  const [exploreStylesState, setExploreStylesState] = useState<ExploreStyle[]>(EXPLORE_STYLES);
+  const [tinyEssentialsState, setTinyEssentialsState] = useState<TinyEssential[]>(TINY_ESSENTIALS);
+  const [ourBrandsState, setOurBrandsState] = useState<OurBrand[]>(OUR_BRANDS);
 
   useEffect(() => {
     const fetchShopifyProducts = async () => {
@@ -1611,6 +1517,137 @@ export default function HomeScreen() {
     fetchShopifyProducts();
   }, []);
 
+  useEffect(() => {
+    const loadShopifyHome = async () => {
+      try {
+        const collections = await getCollections();
+
+        const banners = collections.slice(0, 3).map((category: any, index: number) => ({
+          id: category.id,
+          title: category.title,
+          subtitle: category.description ?? category.title,
+          cta: "Shop Now →",
+          bg: HERO_BANNERS[index]?.bg ?? COLORS.offWhite,
+          softColor: HERO_BANNERS[index]?.softColor ?? COLORS.blueLight,
+          accentColor: HERO_BANNERS[index]?.accentColor ?? COLORS.blue,
+          image: category.image?.url ?? HERO_BANNERS[index]?.image,
+        }));
+
+        if (banners.length > 0) setHeroBanners(banners);
+
+        const mappedCats = collections.slice(0, 6).map((col: any, idx: number) => ({
+          id: col.id,
+          label: col.title,
+          image: col.image?.url ?? PLACEHOLDER_IMAGE,
+          bg: CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
+          handle: col.handle,
+        } as ShopCategory));
+
+        if (mappedCats.length > 0) setShopCategories(mappedCats);
+
+        // map age groups
+        try {
+          const ageHandles = AGE_GROUPS.map((g) => g.handle);
+          const foundAgeGroups = ageHandles.map((handle: string, idx: number) => {
+            const col = collections.find((c: any) => c.handle === handle);
+            if (col) {
+              return {
+                id: col.id,
+                label: col.title,
+                sub: col.description ?? AGE_GROUPS[idx]?.sub ?? "",
+                bg: AGE_GROUPS[idx]?.bg ?? CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
+                image: col.image?.url ?? AGE_GROUPS[idx]?.image,
+                handle: col.handle,
+              } as AgeCategory;
+            }
+
+            return AGE_GROUPS[idx];
+          });
+
+          setAgeGroups(foundAgeGroups);
+        } catch (err) {
+          console.warn("Unable to build age groups from collections:", err);
+        }
+
+        // Explore styles
+        try {
+          const styleHandles = EXPLORE_STYLES.map((s) => s.handle);
+          const foundStyles = styleHandles.map((handle: string, idx: number) => {
+            const col = collections.find((c: any) => c.handle === handle);
+            if (col) {
+              return {
+                id: col.id,
+                label: col.title,
+                handle: col.handle,
+                accentColor: EXPLORE_STYLES[idx]?.accentColor ?? COLORS.blueMid,
+                image: col.image?.url ?? EXPLORE_STYLES[idx]?.image,
+              } as ExploreStyle;
+            }
+
+            return EXPLORE_STYLES[idx];
+          });
+
+          setExploreStylesState(foundStyles);
+        } catch (err) {
+          console.warn("Unable to build explore styles from collections:", err);
+        }
+
+        // Tiny essentials
+        try {
+          const tinyHandles = TINY_ESSENTIALS.map((t) => t.handle);
+          const foundTiny = tinyHandles.map((handle: string, idx: number) => {
+            const col = collections.find((c: any) => c.handle === handle);
+            if (col) {
+              return {
+                id: col.id,
+                title: col.title,
+                handle: col.handle,
+                accentColor: TINY_ESSENTIALS[idx]?.accentColor ?? COLORS.orange,
+                image: col.image?.url ?? TINY_ESSENTIALS[idx]?.image,
+              } as TinyEssential;
+            }
+
+            return TINY_ESSENTIALS[idx];
+          });
+
+          setTinyEssentialsState(foundTiny);
+        } catch (err) {
+          console.warn("Unable to build tiny essentials from collections:", err);
+        }
+
+        // Our brands
+        try {
+          const brandHandles = OUR_BRANDS.map((b) => b.handle);
+          const foundBrands = brandHandles.map((handle: string, idx: number) => {
+            const col = collections.find((c: any) => c.handle === handle);
+            if (col) {
+              return {
+                id: col.id,
+                label: col.title,
+                logoText: OUR_BRANDS[idx]?.logoText ?? col.title,
+                tagline: OUR_BRANDS[idx]?.tagline ?? col.description ?? "",
+                handle: col.handle,
+                image: col.image?.url ?? OUR_BRANDS[idx]?.image,
+                bg: OUR_BRANDS[idx]?.bg ?? CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
+                color: OUR_BRANDS[idx]?.color ?? COLORS.textDark,
+              } as OurBrand;
+            }
+
+            return OUR_BRANDS[idx];
+          });
+
+          setOurBrandsState(foundBrands);
+        } catch (err) {
+          console.warn("Unable to build brands from collections:", err);
+        }
+      } catch (error) {
+        console.error("Unable to fetch collections:", error);
+      }
+    };
+
+    loadShopifyHome();
+  }, []);
+
   const handleMainScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetY = e.nativeEvent.contentOffset.y;
     setIsHeaderScrolled(offsetY > 55);
@@ -1636,18 +1673,21 @@ export default function HomeScreen() {
         scrollEventThrottle={16}
       >
         <HeroBanner
+          items={heroBanners}
           onShopNow={(banner) => console.log("Shop now:", banner.subtitle)}
         />
 
         <PromoStrip />
 
         <AgeRow
+          categories={ageGroups}
           onPress={(category) =>
             console.log("Navigate to age group:", category.handle)
           }
         />
 
         <TopPicksSection
+          products={topPicksProducts}
           onSeeAll={() => console.log("See all top picks")}
           onProductPress={(product) =>
             console.log("Navigate to product:", product.id)
@@ -1656,28 +1696,33 @@ export default function HomeScreen() {
         />
 
         <ShopCategorySection
+          categories={shopCategories}
           onPress={(category) =>
             console.log("Navigate to shop category:", category.handle)
           }
         />
 
         <ExploreStylesSection
+          items={exploreStylesState}
           onPress={(style) =>
             console.log("Navigate to explore style:", style.handle)
           }
         />
 
         <TinyEssentialsSection
+          items={tinyEssentialsState}
           onPress={(item) =>
             console.log("Navigate to tiny essential:", item.handle)
           }
         />
 
         <OurBrandsSection
+          brands={ourBrandsState}
           onPress={(brand) => console.log("Navigate to brand:", brand.handle)}
         />
 
         <LatestCollectionSection
+          products={latestCollectionProducts}
           onSeeAll={() => console.log("See all latest collection")}
           onProductPress={(product) =>
             console.log("Navigate to product:", product.id)
@@ -2483,6 +2528,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     flexDirection: "row",
     flexWrap: "wrap",
+    justifyContent: "space-between",
     gap: 12,
   },
   categoryCard: {
