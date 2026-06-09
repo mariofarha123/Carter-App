@@ -1,13 +1,6 @@
-import { shopifyClient, getCollections, getProducts, getShopMetafields } from "@/services/shopify";
+import { getCollections, shopifyClient } from "@/services/shopify";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  type ComponentProps,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import {
   Animated,
   Dimensions,
@@ -635,8 +628,8 @@ function HeroBanner({
   const activeBg = banner?.bg || COLORS.offWhite;
 
   return (
-    <View style={[styles.heroContainer, { backgroundColor: activeBg }]}> 
-      <View style={[styles.heroSlide, { backgroundColor: banner.bg }]}> 
+    <View style={[styles.heroContainer, { backgroundColor: activeBg }]}>
+      <View style={[styles.heroSlide, { backgroundColor: banner.bg }]}>
         <View
           style={[
             styles.heroBlobPrimary,
@@ -1444,13 +1437,19 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [rawResponse, setRawResponse] = useState<string | null>(null);
-  const [heroBanners, setHeroBanners] = useState<HeroBannerItem[]>(HERO_BANNERS);
-  const [shopCategories, setShopCategories] = useState<ShopCategory[]>(SHOP_CATEGORIES);
-  const [topPicksProducts, setTopPicksProducts] = useState<Product[]>(TOP_PICKS);
-  const [latestCollectionProducts, setLatestCollectionProducts] = useState<Product[]>(LATEST_COLLECTION);
+  const [heroBanners, setHeroBanners] =
+    useState<HeroBannerItem[]>(HERO_BANNERS);
+  const [shopCategories, setShopCategories] =
+    useState<ShopCategory[]>(SHOP_CATEGORIES);
+  const [topPicksProducts, setTopPicksProducts] =
+    useState<Product[]>(TOP_PICKS);
+  const [latestCollectionProducts, setLatestCollectionProducts] =
+    useState<Product[]>(LATEST_COLLECTION);
   const [ageGroups, setAgeGroups] = useState<AgeCategory[]>(AGE_GROUPS);
-  const [exploreStylesState, setExploreStylesState] = useState<ExploreStyle[]>(EXPLORE_STYLES);
-  const [tinyEssentialsState, setTinyEssentialsState] = useState<TinyEssential[]>(TINY_ESSENTIALS);
+  const [exploreStylesState, setExploreStylesState] =
+    useState<ExploreStyle[]>(EXPLORE_STYLES);
+  const [tinyEssentialsState, setTinyEssentialsState] =
+    useState<TinyEssential[]>(TINY_ESSENTIALS);
   const [ourBrandsState, setOurBrandsState] = useState<OurBrand[]>(OUR_BRANDS);
 
   useEffect(() => {
@@ -1522,47 +1521,56 @@ export default function HomeScreen() {
       try {
         const collections = await getCollections();
 
-        const banners = collections.slice(0, 3).map((category: any, index: number) => ({
-          id: category.id,
-          title: category.title,
-          subtitle: category.description ?? category.title,
-          cta: "Shop Now →",
-          bg: HERO_BANNERS[index]?.bg ?? COLORS.offWhite,
-          softColor: HERO_BANNERS[index]?.softColor ?? COLORS.blueLight,
-          accentColor: HERO_BANNERS[index]?.accentColor ?? COLORS.blue,
-          image: category.image?.url ?? HERO_BANNERS[index]?.image,
-        }));
+        const banners = collections
+          .slice(0, 3)
+          .map((category: any, index: number) => ({
+            id: category.id,
+            title: category.title,
+            subtitle: category.description ?? category.title,
+            cta: "Shop Now →",
+            bg: HERO_BANNERS[index]?.bg ?? COLORS.offWhite,
+            softColor: HERO_BANNERS[index]?.softColor ?? COLORS.blueLight,
+            accentColor: HERO_BANNERS[index]?.accentColor ?? COLORS.blue,
+            image: category.image?.url ?? HERO_BANNERS[index]?.image,
+          }));
 
         if (banners.length > 0) setHeroBanners(banners);
 
-        const mappedCats = collections.slice(0, 6).map((col: any, idx: number) => ({
-          id: col.id,
-          label: col.title,
-          image: col.image?.url ?? PLACEHOLDER_IMAGE,
-          bg: CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
-          handle: col.handle,
-        } as ShopCategory));
+        const mappedCats = collections.slice(0, 6).map(
+          (col: any, idx: number) =>
+            ({
+              id: col.id,
+              label: col.title,
+              image: col.image?.url ?? PLACEHOLDER_IMAGE,
+              bg: CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
+              handle: col.handle,
+            }) as ShopCategory,
+        );
 
         if (mappedCats.length > 0) setShopCategories(mappedCats);
 
         // map age groups
         try {
           const ageHandles = AGE_GROUPS.map((g) => g.handle);
-          const foundAgeGroups = ageHandles.map((handle: string, idx: number) => {
-            const col = collections.find((c: any) => c.handle === handle);
-            if (col) {
-              return {
-                id: col.id,
-                label: col.title,
-                sub: col.description ?? AGE_GROUPS[idx]?.sub ?? "",
-                bg: AGE_GROUPS[idx]?.bg ?? CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
-                image: col.image?.url ?? AGE_GROUPS[idx]?.image,
-                handle: col.handle,
-              } as AgeCategory;
-            }
+          const foundAgeGroups = ageHandles.map(
+            (handle: string, idx: number) => {
+              const col = collections.find((c: any) => c.handle === handle);
+              if (col) {
+                return {
+                  id: col.id,
+                  label: col.title,
+                  sub: col.description ?? AGE_GROUPS[idx]?.sub ?? "",
+                  bg:
+                    AGE_GROUPS[idx]?.bg ??
+                    CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
+                  image: col.image?.url ?? AGE_GROUPS[idx]?.image,
+                  handle: col.handle,
+                } as AgeCategory;
+              }
 
-            return AGE_GROUPS[idx];
-          });
+              return AGE_GROUPS[idx];
+            },
+          );
 
           setAgeGroups(foundAgeGroups);
         } catch (err) {
@@ -1572,20 +1580,23 @@ export default function HomeScreen() {
         // Explore styles
         try {
           const styleHandles = EXPLORE_STYLES.map((s) => s.handle);
-          const foundStyles = styleHandles.map((handle: string, idx: number) => {
-            const col = collections.find((c: any) => c.handle === handle);
-            if (col) {
-              return {
-                id: col.id,
-                label: col.title,
-                handle: col.handle,
-                accentColor: EXPLORE_STYLES[idx]?.accentColor ?? COLORS.blueMid,
-                image: col.image?.url ?? EXPLORE_STYLES[idx]?.image,
-              } as ExploreStyle;
-            }
+          const foundStyles = styleHandles.map(
+            (handle: string, idx: number) => {
+              const col = collections.find((c: any) => c.handle === handle);
+              if (col) {
+                return {
+                  id: col.id,
+                  label: col.title,
+                  handle: col.handle,
+                  accentColor:
+                    EXPLORE_STYLES[idx]?.accentColor ?? COLORS.blueMid,
+                  image: col.image?.url ?? EXPLORE_STYLES[idx]?.image,
+                } as ExploreStyle;
+              }
 
-            return EXPLORE_STYLES[idx];
-          });
+              return EXPLORE_STYLES[idx];
+            },
+          );
 
           setExploreStylesState(foundStyles);
         } catch (err) {
@@ -1612,29 +1623,36 @@ export default function HomeScreen() {
 
           setTinyEssentialsState(foundTiny);
         } catch (err) {
-          console.warn("Unable to build tiny essentials from collections:", err);
+          console.warn(
+            "Unable to build tiny essentials from collections:",
+            err,
+          );
         }
 
         // Our brands
         try {
           const brandHandles = OUR_BRANDS.map((b) => b.handle);
-          const foundBrands = brandHandles.map((handle: string, idx: number) => {
-            const col = collections.find((c: any) => c.handle === handle);
-            if (col) {
-              return {
-                id: col.id,
-                label: col.title,
-                logoText: OUR_BRANDS[idx]?.logoText ?? col.title,
-                tagline: OUR_BRANDS[idx]?.tagline ?? col.description ?? "",
-                handle: col.handle,
-                image: col.image?.url ?? OUR_BRANDS[idx]?.image,
-                bg: OUR_BRANDS[idx]?.bg ?? CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
-                color: OUR_BRANDS[idx]?.color ?? COLORS.textDark,
-              } as OurBrand;
-            }
+          const foundBrands = brandHandles.map(
+            (handle: string, idx: number) => {
+              const col = collections.find((c: any) => c.handle === handle);
+              if (col) {
+                return {
+                  id: col.id,
+                  label: col.title,
+                  logoText: OUR_BRANDS[idx]?.logoText ?? col.title,
+                  tagline: OUR_BRANDS[idx]?.tagline ?? col.description ?? "",
+                  handle: col.handle,
+                  image: col.image?.url ?? OUR_BRANDS[idx]?.image,
+                  bg:
+                    OUR_BRANDS[idx]?.bg ??
+                    CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
+                  color: OUR_BRANDS[idx]?.color ?? COLORS.textDark,
+                } as OurBrand;
+              }
 
-            return OUR_BRANDS[idx];
-          });
+              return OUR_BRANDS[idx];
+            },
+          );
 
           setOurBrandsState(foundBrands);
         } catch (err) {
