@@ -1,10 +1,9 @@
-import { getCollections, shopifyClient } from "@/services/shopify";
+import { getHomepageContent } from "@/services/shopify";
 import { Ionicons } from "@expo/vector-icons";
 import { type ComponentProps, useEffect, useState } from "react";
 import {
-  Animated,
+  ActivityIndicator,
   Dimensions,
-  FlatList,
   Image,
   type ImageSourcePropType,
   NativeScrollEvent,
@@ -19,10 +18,6 @@ import {
 } from "react-native";
 
 const { width: SCREEN_W } = Dimensions.get("window");
-
-const HERO_DOT_SIZE = 8;
-const HERO_DOT_GAP = 9;
-const HERO_DOT_STEP = HERO_DOT_SIZE + HERO_DOT_GAP;
 
 const COLORS = {
   blue: "#4b7fb9",
@@ -44,16 +39,6 @@ const COLORS = {
   sale: "#D65A50",
 };
 
-const PLACEHOLDER_IMAGE = "https://via.placeholder.com/400x400?text=Image";
-const CATEGORY_BG_COLORS = [
-  "#FBE4E1",
-  "#EAF3F4",
-  "#FFF3EF",
-  "#E8F4F4",
-  "#F0E9FF",
-  "#FFF6E5",
-];
-
 const FONT = Platform.select({ ios: "System", android: "Roboto" });
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -62,6 +47,9 @@ type HeroBannerItem = {
   id: string;
   title: string;
   subtitle: string;
+  description?: string;
+  categories?: string[];
+  features?: string[];
   cta: string;
   bg: string;
   softColor: string;
@@ -81,6 +69,9 @@ type AgeCategory = {
 type ShopCategory = {
   id: string;
   label: string;
+  eyebrow?: string;
+  subtitle?: string;
+  cta?: string;
   image: string;
   bg: string;
   handle: string;
@@ -123,6 +114,12 @@ type Product = {
   tag: "NEW" | "SALE" | null;
 };
 
+type PromoFeature = {
+  id: string;
+  title: string;
+  text?: string;
+};
+
 type TabId = "home" | "categories" | "shop" | "account";
 
 type HeaderProps = {
@@ -132,362 +129,6 @@ type HeaderProps = {
   onCart?: () => void;
   onWishlist?: () => void;
 };
-
-const AnimatedFlatList = Animated.createAnimatedComponent(
-  FlatList<HeroBannerItem>,
-);
-
-const HERO_BANNERS: HeroBannerItem[] = [
-  {
-    id: "1",
-    title: "little looks\nthey'll\nlove",
-    subtitle: "New Spring Arrivals",
-    cta: "Shop Now →",
-    bg: "#FFF8F1",
-    softColor: "rgba(217, 231, 234, 0.78)",
-    accentColor: COLORS.blue,
-    image:
-      "https://cdn.shopify.com/s/files/1/0112/1327/5202/files/baby_g_1.jpg?v=1775640362&width=600",
-  },
-  {
-    id: "2",
-    title: "From little\nmoments to big milestones.",
-    subtitle: "Baby Essentials",
-    cta: "Shop Now →",
-    bg: "#FFF3EF",
-    softColor: "rgba(224, 147, 142, 0.18)",
-    accentColor: COLORS.pinkAccent,
-    image:
-      "https://cdn.shopify.com/s/files/1/0112/1327/5202/files/b_aby_b_1.jpg?v=1775640444&width=600",
-  },
-  {
-    id: "3",
-    title: "Made with love for every\nfamily",
-    subtitle: "Toddler Collection",
-    cta: "Shop Now →",
-    bg: "#FFF1E8",
-    softColor: "rgba(246, 185, 159, 0.26)",
-    accentColor: COLORS.orange,
-    image:
-      "https://cdn.shopify.com/s/files/1/0112/1327/5202/files/CAR_SPR26_RetroSport_Trend_04_03808_E_1.jpg?v=1775640699&width=600",
-  },
-];
-
-const AGE_GROUPS: AgeCategory[] = [
-  {
-    id: "baby-girl",
-    label: "Baby Girl",
-    sub: "NB-24M",
-    bg: "#FBE4E1",
-    image: "https://via.placeholder.com/200x200?text=Baby+Girl",
-    handle: "baby-girl",
-  },
-  {
-    id: "baby-boy",
-    label: "Baby Boy",
-    sub: "NB-24M",
-    bg: "#EAF3F4",
-    image: "https://via.placeholder.com/200x200?text=Baby+Boy",
-    handle: "baby-boy",
-  },
-  {
-    id: "toddler-girl",
-    label: "Toddler Girl",
-    sub: "2T-4T",
-    bg: "#FBE4E1",
-    image: "https://via.placeholder.com/200x200?text=Toddler+Girl",
-    handle: "toddler-girl",
-  },
-  {
-    id: "toddler-boy",
-    label: "Toddler Boy",
-    sub: "2T-4T",
-    bg: "#EAF3F4",
-    image: "https://via.placeholder.com/200x200?text=Toddler+Boy",
-    handle: "toddler-boy",
-  },
-  {
-    id: "kid-girl",
-    label: "Kid Girl",
-    sub: "4-8",
-    bg: "#FBE4E1",
-    image: "https://via.placeholder.com/200x200?text=Kid+Girl",
-    handle: "kid-girl",
-  },
-  {
-    id: "kid-boy",
-    label: "Kid Boy",
-    sub: "4-8",
-    bg: "#EAF3F4",
-    image: "https://via.placeholder.com/200x200?text=Kid+Boy",
-    handle: "kid-boy",
-  },
-];
-
-const SHOP_CATEGORIES: ShopCategory[] = [
-  {
-    id: "sets",
-    label: "Sets",
-    image: "https://via.placeholder.com/200x200?text=Sets",
-    bg: "#EAF3F4",
-    handle: "sets",
-  },
-  {
-    id: "pajamas",
-    label: "Pajamas",
-    image: "https://via.placeholder.com/200x200?text=Pajamas",
-    bg: "#FBE4E1",
-    handle: "pajamas",
-  },
-  {
-    id: "bottoms",
-    label: "Bottoms",
-    image: "https://via.placeholder.com/200x200?text=Bottoms",
-    bg: "#FCE9DD",
-    handle: "bottoms",
-  },
-  {
-    id: "sleep-play",
-    label: "Sleep & Play",
-    image: "https://via.placeholder.com/200x200?text=Sleep+Play",
-    bg: "#D9E7EA",
-    handle: "sleep-play",
-  },
-  {
-    id: "jackets",
-    label: "Jackets",
-    image: "https://via.placeholder.com/200x200?text=Jackets",
-    bg: "#FFF8F1",
-    handle: "jackets",
-  },
-  {
-    id: "tops",
-    label: "Tops",
-    image: "https://via.placeholder.com/200x200?text=Tops",
-    bg: "#EAF3F4",
-    handle: "tops",
-  },
-  {
-    id: "underwear-socks",
-    label: "Underwear & Socks",
-    image: "https://via.placeholder.com/200x200?text=Underwear+Socks",
-    bg: "#FBE4E1",
-    handle: "underwear-socks",
-  },
-  {
-    id: "bodysuits",
-    label: "Bodysuits",
-    image: "https://via.placeholder.com/200x200?text=Bodysuits",
-    bg: "#FCE9DD",
-    handle: "bodysuits",
-  },
-  {
-    id: "dresses",
-    label: "Dresses",
-    image: "https://via.placeholder.com/200x200?text=Dresses",
-    bg: "#FBE4E1",
-    handle: "dresses",
-  },
-  {
-    id: "swimwear",
-    label: "Swimwear",
-    image: "https://via.placeholder.com/200x200?text=Swimwear",
-    bg: "#FFF8F1",
-    handle: "swimwear",
-  },
-  {
-    id: "sunglasses",
-    label: "Sunglasses",
-    image: "https://via.placeholder.com/200x200?text=Sunglasses",
-    bg: "#EAF3F4",
-    handle: "sunglasses",
-  },
-];
-
-const EXPLORE_STYLES: ExploreStyle[] = [
-  {
-    id: "sleep-play",
-    label: "Sleep & Play",
-    handle: "sleep-play",
-    accentColor: COLORS.blueMid,
-    image: "https://via.placeholder.com/200x200?text=Sleep+Play",
-  },
-  {
-    id: "bodysuits",
-    label: "Bodysuits",
-    handle: "bodysuits",
-    accentColor: COLORS.pinkAccent,
-    image: "https://via.placeholder.com/200x200?text=Bodysuits",
-  },
-  {
-    id: "rompers-dresses",
-    label: "Rompers & Dresses",
-    handle: "rompers-dresses",
-    accentColor: COLORS.orange,
-    image: "https://via.placeholder.com/200x200?text=Rompers+Dresses",
-  },
-  {
-    id: "jeans",
-    label: "Jeans",
-    handle: "jeans",
-    accentColor: COLORS.blue,
-    image: "https://via.placeholder.com/200x200?text=Jeans",
-  },
-  {
-    id: "shorts",
-    label: "Shorts",
-    handle: "shorts",
-    accentColor: COLORS.pinkAccent,
-    image: "https://via.placeholder.com/200x200?text=Shorts",
-  },
-  {
-    id: "swim",
-    label: "Swim",
-    handle: "swim",
-    accentColor: COLORS.orange,
-    image: "https://via.placeholder.com/200x200?text=Swim",
-  },
-  {
-    id: "clearance",
-    label: "Clearance",
-    handle: "clearance",
-    accentColor: COLORS.sale,
-    image: "https://via.placeholder.com/200x200?text=Clearance",
-  },
-];
-
-const TINY_ESSENTIALS: TinyEssential[] = [
-  {
-    id: "newborn-essentials-baby-girl",
-    title: "NEWBORN ESSENTIALS BABY GIRL",
-    handle: "newborn-essentials-baby-girl",
-    accentColor: COLORS.pinkAccent,
-    image: "https://via.placeholder.com/200x200?text=Newborn+Girl",
-  },
-  {
-    id: "baby-neutrals",
-    title: "BABY NEUTRALS",
-    handle: "baby-neutrals",
-    accentColor: COLORS.orange,
-    image: "https://via.placeholder.com/200x200?text=Baby+Neutrals",
-  },
-  {
-    id: "newborn-essentials-baby-boy",
-    title: "NEWBORN ESSENTIALS BABY BOY",
-    handle: "newborn-essentials-baby-boy",
-    accentColor: COLORS.blueMid,
-    image: "https://via.placeholder.com/200x200?text=Newborn+Boy",
-  },
-];
-
-const OUR_BRANDS: OurBrand[] = [
-  {
-    id: "carters",
-    label: "Carter's",
-    logoText: "carter's",
-    tagline: "Everyday baby & kid favorites for all their little moments.",
-    handle: "carters",
-    image: "https://via.placeholder.com/200x200?text=Carter%27s",
-    bg: "#EAF3F4",
-    color: COLORS.blue,
-  },
-  {
-    id: "oshkosh",
-    label: "OshKosh B'gosh",
-    logoText: "oshkosh",
-    tagline: "Iconic denim looks and playful outfits made for adventure.",
-    handle: "oshkosh-1",
-    image: "https://via.placeholder.com/200x200?text=OshKosh",
-    bg: "#FCE9DD",
-    color: COLORS.orange,
-  },
-  {
-    id: "little-planet",
-    label: "Little Planet",
-    logoText: "little planet",
-    tagline: "Organic cotton essentials with a calm, thoughtful feel.",
-    handle: "little-planet",
-    image: "https://via.placeholder.com/200x200?text=Little+Planet",
-    bg: "#FFF8F1",
-    color: COLORS.textDark,
-  },
-  {
-    id: "purely-soft",
-    label: "PurelySoft",
-    logoText: "purely soft",
-    tagline: "Ultra-soft comfort pieces designed for cozy everyday wear.",
-    handle: "purely-soft",
-    image: "https://via.placeholder.com/200x200?text=PurelySoft",
-    bg: "#FBE4E1",
-    color: COLORS.pinkAccent,
-  },
-];
-
-const TOP_PICKS: Product[] = [
-  {
-    id: "p1",
-    title: "2-Piece Dress Set",
-    price: "$36.00",
-    oldPrice: null,
-    image:
-      "https://cdn.shopify.com/s/files/1/0112/1327/5202/files/baby_g_1.jpg?v=1775640362&width=600",
-    wishlist: false,
-    tag: null,
-  },
-  {
-    id: "p2",
-    title: "3-Piece Set",
-    price: "$34.00",
-    oldPrice: null,
-    image:
-      "https://cdn.shopify.com/s/files/1/0112/1327/5202/files/b_aby_b_1.jpg?v=1775640444&width=600",
-    wishlist: false,
-    tag: "NEW",
-  },
-  {
-    id: "p3",
-    title: "Romper",
-    price: "$44.00",
-    oldPrice: "$55.00",
-    image:
-      "https://cdn.shopify.com/s/files/1/0112/1327/5202/files/CAR_SPR26_RetroSport_Trend_04_03808_E_1.jpg?v=1775640699&width=600",
-    wishlist: true,
-    tag: "SALE",
-  },
-];
-
-const LATEST_COLLECTION: Product[] = [
-  {
-    id: "lc1",
-    title: "Toddler Boy Graphic Tee with Shorts",
-    price: "$50.00",
-    oldPrice: null,
-    image:
-      "https://carters.com.lb/cdn/shop/files/2U651310-2U650710.jpg?v=1776847596&width=900",
-    wishlist: false,
-    tag: "NEW",
-  },
-  {
-    id: "lc2",
-    title: "Boys Active Graphic Tee with Mesh Shorts",
-    price: "$58.00",
-    oldPrice: null,
-    image:
-      "https://carters.com.lb/cdn/shop/files/3U621410-3U622110.jpg?v=1776847409&width=900",
-    wishlist: false,
-    tag: "NEW",
-  },
-  {
-    id: "lc3",
-    title: "Toddler Girl Top with Athletic Shorts",
-    price: "$45.00",
-    oldPrice: null,
-    image:
-      "https://carters.com.lb/cdn/shop/files/2U547210-2U547410.jpg?v=1776845682&width=900",
-    wishlist: false,
-    tag: "NEW",
-  },
-];
 
 function Header({
   cartCount = 0,
@@ -561,70 +202,23 @@ function Header({
   );
 }
 
-function HeroWaterDropDots({
-  scrollX,
-  accentColor,
-}: {
-  scrollX: Animated.Value;
-  accentColor: string;
-}) {
-  const inputRange = HERO_BANNERS.map((_, index) => index * SCREEN_W);
-  const outputRange = HERO_BANNERS.map((_, index) => index * HERO_DOT_STEP);
-
-  const translateX = scrollX.interpolate({
-    inputRange,
-    outputRange,
-    extrapolate: "clamp",
-  });
-
-  const scaleX = scrollX.interpolate({
-    inputRange: [0, SCREEN_W * 0.5, SCREEN_W, SCREEN_W * 1.5, SCREEN_W * 2],
-    outputRange: [1, 1.8, 1, 1.8, 1],
-    extrapolate: "clamp",
-  });
-
-  const scaleY = scrollX.interpolate({
-    inputRange: [0, SCREEN_W * 0.5, SCREEN_W, SCREEN_W * 1.5, SCREEN_W * 2],
-    outputRange: [1, 0.75, 1, 0.75, 1],
-    extrapolate: "clamp",
-  });
-
-  return (
-    <View style={styles.heroDots}>
-      <View style={styles.heroDotsTrack}>
-        {HERO_BANNERS.map((banner) => (
-          <View
-            key={banner.id}
-            style={[
-              styles.heroDotIdle,
-              { borderColor: `${banner.accentColor}55` },
-            ]}
-          />
-        ))}
-
-        <Animated.View
-          style={[
-            styles.heroDropDot,
-            {
-              backgroundColor: accentColor,
-              shadowColor: accentColor,
-              transform: [{ translateX }, { scaleX }, { scaleY }],
-            },
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
-
 function HeroBanner({
-  items = HERO_BANNERS,
+  items,
   onShopNow,
 }: {
-  items?: HeroBannerItem[];
+  items: HeroBannerItem[];
   onShopNow?: (banner: HeroBannerItem) => void;
 }) {
-  const banner = items.length > 0 ? items[0] : HERO_BANNERS[0];
+  const banner = items[0];
+
+  if (!banner) {
+    return (
+      <View style={[styles.heroContainer, styles.heroLoadingContainer]}>
+        <ActivityIndicator size="small" color={COLORS.blue} />
+      </View>
+    );
+  }
+
   const activeBg = banner?.bg || COLORS.offWhite;
 
   return (
@@ -659,9 +253,19 @@ function HeroBanner({
               {banner.title}
             </Text>
 
-            <Text style={styles.heroDescription}>
-              Premium everyday outfits for babies and kids.
-            </Text>
+            {banner.description ? (
+              <Text style={styles.heroDescription}>{banner.description}</Text>
+            ) : null}
+            {banner.categories?.length ? (
+              <View style={styles.heroCategories}>
+                {banner.categories.map((category, index) => (
+                  <Text key={`${banner.id}-cat-${category}`} style={styles.heroCategoryText}>
+                    {category}
+                    {index < (banner.categories?.length ?? 0) - 1 ? " \u00B7" : ""}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
 
             <TouchableOpacity
               style={[
@@ -676,6 +280,17 @@ function HeroBanner({
             >
               <Text style={styles.heroCtaText}>{banner.cta}</Text>
             </TouchableOpacity>
+
+            {banner.features?.length ? (
+              <View style={styles.heroFeatures}>
+                {banner.features.map((feature) => (
+                  <View key={`${banner.id}-feature-${feature}`} style={styles.heroFeatureItem}>
+                    <Ionicons name="sparkles" size={10} color={banner.accentColor} />
+                    <Text style={styles.heroFeatureText}>{feature}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.heroImageCol}>
@@ -737,32 +352,73 @@ function SectionHeader({
   );
 }
 
-function PromoStrip() {
-  const items: { icon: IconName; text: string }[] = [
-    { icon: "rocket-outline", text: "Fast Delivery" },
-    { icon: "storefront-outline", text: "Pickup in Dora" },
-    { icon: "card-outline", text: "All Visa Cards" },
+function PromoStrip({
+  items,
+}: {
+  items: PromoFeature[];
+}) {
+  const iconNames: IconName[] = [
+    "rocket-outline",
+    "storefront-outline",
+    "card-outline",
   ];
+
+  if (items.length === 0) return null;
 
   return (
     <View style={styles.promoStrip}>
-      {items.map((item) => (
-        <View key={item.text} style={styles.promoItem}>
+      {items.map((item, index) => (
+        <View key={item.id} style={styles.promoItem}>
           <View style={styles.promoIconCircle}>
-            <Ionicons name={item.icon} size={14} color={COLORS.blue} />
+            <Ionicons
+              name={iconNames[index] ?? "sparkles-outline"}
+              size={14}
+              color={COLORS.blue}
+            />
           </View>
-          <Text style={styles.promoText}>{item.text}</Text>
+          <Text style={styles.promoText} numberOfLines={2}>
+            {item.title}
+          </Text>
         </View>
       ))}
     </View>
   );
 }
 
+function HomepageStatus({
+  loading,
+  error,
+}: {
+  loading: boolean;
+  error: string | null;
+}) {
+  if (!loading && !error) return null;
+
+  return (
+    <View style={styles.homepageStatus}>
+      {loading ? (
+        <ActivityIndicator size="small" color={COLORS.blue} />
+      ) : (
+        <Ionicons name="warning-outline" size={16} color={COLORS.sale} />
+      )}
+
+      <Text
+        style={[
+          styles.homepageStatusText,
+          error ? styles.homepageStatusError : null,
+        ]}
+      >
+        {loading ? "Updating storefront content..." : error}
+      </Text>
+    </View>
+  );
+}
+
 function AgeRow({
-  categories = AGE_GROUPS,
+  categories,
   onPress,
 }: {
-  categories?: AgeCategory[];
+  categories: AgeCategory[];
   onPress?: (category: AgeCategory) => void;
 }) {
   return (
@@ -869,7 +525,7 @@ function ProductCard({
         <View style={styles.ratingRow}>
           <Ionicons name="star" size={11} color={COLORS.orange} />
           <Text style={styles.ratingText}>4.8</Text>
-          <Text style={styles.ratingMuted}>• Carter&apos;s pick</Text>
+          <Text style={styles.ratingMuted}>Carter&apos;s pick</Text>
         </View>
 
         <View style={styles.priceRow}>
@@ -892,12 +548,12 @@ function ProductCard({
 }
 
 function TopPicksSection({
-  products = TOP_PICKS,
+  products,
   onSeeAll,
   onProductPress,
   onWishlist,
 }: {
-  products?: Product[];
+  products: Product[];
   onSeeAll?: () => void;
   onProductPress?: (product: Product) => void;
   onWishlist?: (id: string, value: boolean) => void;
@@ -934,15 +590,12 @@ function TopPicksSection({
 }
 
 function ShopCategorySection({
-  categories = SHOP_CATEGORIES,
+  categories,
   onPress,
 }: {
-  categories?: ShopCategory[];
+  categories: ShopCategory[];
   onPress?: (category: ShopCategory) => void;
 }) {
-  const featuredCategory = categories[0];
-  const gridCategories = categories.slice(1);
-
   return (
     <View style={styles.categorySectionBlock}>
       <SectionHeader
@@ -956,31 +609,32 @@ function ShopCategorySection({
         }
       />
 
-      {featuredCategory && (
+      {categories.map((category, index) => (
         <TouchableOpacity
+          key={category.id}
           style={styles.categoryFeatureCard}
-          onPress={() => onPress?.(featuredCategory)}
+          onPress={() => onPress?.(category)}
           activeOpacity={0.88}
         >
           <View
             style={[
               styles.categoryFeatureArt,
-              { backgroundColor: featuredCategory.bg },
+              { backgroundColor: category.bg },
             ]}
           >
             <View style={styles.categoryFeatureBlob} />
 
             <View style={styles.categoryFeatureDotPattern}>
-              {Array.from({ length: 12 }).map((_, index) => (
+              {Array.from({ length: 12 }).map((_, dotIndex) => (
                 <View
-                  key={`category-feature-dot-${index}`}
+                  key={`category-feature-dot-${category.id}-${dotIndex}`}
                   style={styles.categoryFeatureDot}
                 />
               ))}
             </View>
 
             <Image
-              source={{ uri: featuredCategory.image }}
+              source={{ uri: category.image }}
               style={styles.categoryFeatureImage}
               resizeMode="cover"
             />
@@ -990,80 +644,39 @@ function ShopCategorySection({
 
           <View style={styles.categoryFeatureContent}>
             <View style={styles.categoryFeatureTextWrap}>
-              <Text style={styles.categoryEyebrow}>Featured category</Text>
+              <Text style={styles.categoryEyebrow}>
+                {category.eyebrow ??
+                  (index === 0 ? "Featured category" : "Shop category")}
+              </Text>
 
               <Text style={styles.categoryFeatureTitle} numberOfLines={1}>
-                {featuredCategory.label}
+                {category.label}
               </Text>
 
               <Text style={styles.categoryFeatureSub} numberOfLines={2}>
-                Easy matching looks made for everyday comfort.
+                {category.subtitle ??
+                  "Easy matching looks made for everyday comfort."}
               </Text>
             </View>
 
             <View style={styles.categoryFeatureAction}>
-              <Text style={styles.categoryFeatureActionText}>Shop</Text>
+              <Text style={styles.categoryFeatureActionText}>
+                {category.cta ?? "Shop"}
+              </Text>
               <Ionicons name="arrow-forward" size={13} color={COLORS.white} />
             </View>
           </View>
         </TouchableOpacity>
-      )}
-
-      <View style={styles.categoryGrid}>
-        {gridCategories.map((category, index) => (
-          <TouchableOpacity
-            key={category.id}
-            style={styles.categoryCard}
-            onPress={() => onPress?.(category)}
-            activeOpacity={0.86}
-          >
-            <View
-              style={[
-                styles.categoryMiniImageWrap,
-                { backgroundColor: category.bg },
-              ]}
-            >
-              <Image
-                source={{ uri: category.image }}
-                style={styles.categoryMiniImage}
-                resizeMode="cover"
-              />
-
-              <View style={styles.categoryMiniSoftOverlay} />
-
-              <View style={styles.categoryNumberPill}>
-                <Text style={styles.categoryNumberText}>
-                  {String(index + 2).padStart(2, "0")}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.categoryCardFooter}>
-              <Text style={styles.categoryLabel} numberOfLines={2}>
-                {category.label}
-              </Text>
-
-              <View style={styles.categoryShopRow}>
-                <Text style={styles.categoryShopHint}>Explore</Text>
-                <Ionicons
-                  name="chevron-forward"
-                  size={12}
-                  color={COLORS.blue}
-                />
-              </View>
-            </View>
-          </TouchableOpacity>
-        ))}
-      </View>
+      ))}
     </View>
   );
 }
 
 function ExploreStylesSection({
-  items = EXPLORE_STYLES,
+  items,
   onPress,
 }: {
-  items?: ExploreStyle[];
+  items: ExploreStyle[];
   onPress?: (style: ExploreStyle) => void;
 }) {
   return (
@@ -1127,10 +740,10 @@ function ExploreStylesSection({
 }
 
 function TinyEssentialsSection({
-  items = TINY_ESSENTIALS,
+  items,
   onPress,
 }: {
-  items?: TinyEssential[];
+  items: TinyEssential[];
   onPress?: (item: TinyEssential) => void;
 }) {
   return (
@@ -1204,10 +817,10 @@ function TinyEssentialsSection({
 }
 
 function OurBrandsSection({
-  brands = OUR_BRANDS,
+  brands,
   onPress,
 }: {
-  brands?: OurBrand[];
+  brands: OurBrand[];
   onPress?: (brand: OurBrand) => void;
 }) {
   return (
@@ -1306,12 +919,12 @@ function OurBrandsSection({
 }
 
 function LatestCollectionSection({
-  products = LATEST_COLLECTION,
+  products,
   onSeeAll,
   onProductPress,
   onWishlist,
 }: {
-  products?: Product[];
+  products: Product[];
   onSeeAll?: () => void;
   onProductPress?: (product: Product) => void;
   onWishlist?: (id: string, value: boolean) => void;
@@ -1433,237 +1046,61 @@ export default function HomeScreen() {
   const [activeTab, setActiveTab] = useState<TabId>("home");
   const [cartCount] = useState(3);
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
-  const [shopifyProducts, setShopifyProducts] = useState<any[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [rawResponse, setRawResponse] = useState<string | null>(null);
+  const [homepageError, setHomepageError] = useState<string | null>(null);
+  const [homepageLoading, setHomepageLoading] = useState(true);
+  const [promoItems, setPromoItems] = useState<PromoFeature[]>([]);
   const [heroBanners, setHeroBanners] =
-    useState<HeroBannerItem[]>(HERO_BANNERS);
+    useState<HeroBannerItem[]>([]);
   const [shopCategories, setShopCategories] =
-    useState<ShopCategory[]>(SHOP_CATEGORIES);
+    useState<ShopCategory[]>([]);
   const [topPicksProducts, setTopPicksProducts] =
-    useState<Product[]>(TOP_PICKS);
+    useState<Product[]>([]);
   const [latestCollectionProducts, setLatestCollectionProducts] =
-    useState<Product[]>(LATEST_COLLECTION);
-  const [ageGroups, setAgeGroups] = useState<AgeCategory[]>(AGE_GROUPS);
+    useState<Product[]>([]);
+  const [ageGroups, setAgeGroups] = useState<AgeCategory[]>([]);
   const [exploreStylesState, setExploreStylesState] =
-    useState<ExploreStyle[]>(EXPLORE_STYLES);
+    useState<ExploreStyle[]>([]);
   const [tinyEssentialsState, setTinyEssentialsState] =
-    useState<TinyEssential[]>(TINY_ESSENTIALS);
-  const [ourBrandsState, setOurBrandsState] = useState<OurBrand[]>(OUR_BRANDS);
+    useState<TinyEssential[]>([]);
+  const [ourBrandsState, setOurBrandsState] = useState<OurBrand[]>([]);
 
   useEffect(() => {
-    const fetchShopifyProducts = async () => {
+    let isMounted = true;
+
+    const loadHomepage = async () => {
       try {
-        setLoading(true);
+        setHomepageLoading(true);
+        setHomepageError(null);
 
-        const query = `
-          query {
-            products(first: 5) {
-              edges {
-                node {
-                  id
-                  title
-                  handle
-                  priceRange {
-                    minVariantPrice {
-                      amount
-                      currencyCode
-                    }
-                  }
-                  featuredImage {
-                    url
-                  }
-                }
-              }
-            }
-          }
-        `;
+        const content = await getHomepageContent();
 
-        console.log("Fetching Shopify products...");
+        if (!isMounted) return;
 
-        const response = await shopifyClient.request(query);
-
-        const debugResponse = {
-          data: response.data ?? null,
-          errors: response.errors ?? null,
-        };
-        const raw = JSON.stringify(debugResponse, null, 2);
-        console.log("Shopify response:", raw);
-        setRawResponse(raw);
-
-        const products = (response?.data?.products?.edges as any[]) || [];
-
-        setShopifyProducts(products);
-        if (response.errors) {
-          const rawErrors = JSON.stringify(response.errors, null, 2);
-          setError(rawErrors);
-          setRawResponse(rawErrors);
-        } else {
-          setError(null);
-        }
+        setPromoItems(content.promoItems);
+        setHeroBanners(content.heroBanners);
+        setAgeGroups(content.ageGroups);
+        setShopCategories(content.shopCategories);
+        setTopPicksProducts(content.topPicksProducts);
+        setExploreStylesState(content.exploreStyles);
+        setTinyEssentialsState(content.tinyEssentials);
+        setOurBrandsState(content.ourBrands);
+        setLatestCollectionProducts(content.latestCollectionProducts);
       } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        console.error("Shopify error:", errorMessage);
-        setError(errorMessage);
-        setRawResponse(errorMessage);
+        const message =
+          error instanceof Error ? error.message : "Unable to load homepage";
+
+        console.error("Unable to load Shopify homepage:", error);
+        if (isMounted) setHomepageError(message);
       } finally {
-        setLoading(false);
+        if (isMounted) setHomepageLoading(false);
       }
     };
 
-    fetchShopifyProducts();
-  }, []);
+    loadHomepage();
 
-  useEffect(() => {
-    const loadShopifyHome = async () => {
-      try {
-        const collections = await getCollections();
-
-        const banners = collections
-          .slice(0, 3)
-          .map((category: any, index: number) => ({
-            id: category.id,
-            title: category.title,
-            subtitle: category.description ?? category.title,
-            cta: "Shop Now →",
-            bg: HERO_BANNERS[index]?.bg ?? COLORS.offWhite,
-            softColor: HERO_BANNERS[index]?.softColor ?? COLORS.blueLight,
-            accentColor: HERO_BANNERS[index]?.accentColor ?? COLORS.blue,
-            image: category.image?.url ?? HERO_BANNERS[index]?.image,
-          }));
-
-        if (banners.length > 0) setHeroBanners(banners);
-
-        const mappedCats = collections.slice(0, 6).map(
-          (col: any, idx: number) =>
-            ({
-              id: col.id,
-              label: col.title,
-              image: col.image?.url ?? PLACEHOLDER_IMAGE,
-              bg: CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
-              handle: col.handle,
-            }) as ShopCategory,
-        );
-
-        if (mappedCats.length > 0) setShopCategories(mappedCats);
-
-        // map age groups
-        try {
-          const ageHandles = AGE_GROUPS.map((g) => g.handle);
-          const foundAgeGroups = ageHandles.map(
-            (handle: string, idx: number) => {
-              const col = collections.find((c: any) => c.handle === handle);
-              if (col) {
-                return {
-                  id: col.id,
-                  label: col.title,
-                  sub: col.description ?? AGE_GROUPS[idx]?.sub ?? "",
-                  bg:
-                    AGE_GROUPS[idx]?.bg ??
-                    CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
-                  image: col.image?.url ?? AGE_GROUPS[idx]?.image,
-                  handle: col.handle,
-                } as AgeCategory;
-              }
-
-              return AGE_GROUPS[idx];
-            },
-          );
-
-          setAgeGroups(foundAgeGroups);
-        } catch (err) {
-          console.warn("Unable to build age groups from collections:", err);
-        }
-
-        // Explore styles
-        try {
-          const styleHandles = EXPLORE_STYLES.map((s) => s.handle);
-          const foundStyles = styleHandles.map(
-            (handle: string, idx: number) => {
-              const col = collections.find((c: any) => c.handle === handle);
-              if (col) {
-                return {
-                  id: col.id,
-                  label: col.title,
-                  handle: col.handle,
-                  accentColor:
-                    EXPLORE_STYLES[idx]?.accentColor ?? COLORS.blueMid,
-                  image: col.image?.url ?? EXPLORE_STYLES[idx]?.image,
-                } as ExploreStyle;
-              }
-
-              return EXPLORE_STYLES[idx];
-            },
-          );
-
-          setExploreStylesState(foundStyles);
-        } catch (err) {
-          console.warn("Unable to build explore styles from collections:", err);
-        }
-
-        // Tiny essentials
-        try {
-          const tinyHandles = TINY_ESSENTIALS.map((t) => t.handle);
-          const foundTiny = tinyHandles.map((handle: string, idx: number) => {
-            const col = collections.find((c: any) => c.handle === handle);
-            if (col) {
-              return {
-                id: col.id,
-                title: col.title,
-                handle: col.handle,
-                accentColor: TINY_ESSENTIALS[idx]?.accentColor ?? COLORS.orange,
-                image: col.image?.url ?? TINY_ESSENTIALS[idx]?.image,
-              } as TinyEssential;
-            }
-
-            return TINY_ESSENTIALS[idx];
-          });
-
-          setTinyEssentialsState(foundTiny);
-        } catch (err) {
-          console.warn(
-            "Unable to build tiny essentials from collections:",
-            err,
-          );
-        }
-
-        // Our brands
-        try {
-          const brandHandles = OUR_BRANDS.map((b) => b.handle);
-          const foundBrands = brandHandles.map(
-            (handle: string, idx: number) => {
-              const col = collections.find((c: any) => c.handle === handle);
-              if (col) {
-                return {
-                  id: col.id,
-                  label: col.title,
-                  logoText: OUR_BRANDS[idx]?.logoText ?? col.title,
-                  tagline: OUR_BRANDS[idx]?.tagline ?? col.description ?? "",
-                  handle: col.handle,
-                  image: col.image?.url ?? OUR_BRANDS[idx]?.image,
-                  bg:
-                    OUR_BRANDS[idx]?.bg ??
-                    CATEGORY_BG_COLORS[idx % CATEGORY_BG_COLORS.length],
-                  color: OUR_BRANDS[idx]?.color ?? COLORS.textDark,
-                } as OurBrand;
-              }
-
-              return OUR_BRANDS[idx];
-            },
-          );
-
-          setOurBrandsState(foundBrands);
-        } catch (err) {
-          console.warn("Unable to build brands from collections:", err);
-        }
-      } catch (error) {
-        console.error("Unable to fetch collections:", error);
-      }
+    return () => {
+      isMounted = false;
     };
-
-    loadShopifyHome();
   }, []);
 
   const handleMainScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -1695,184 +1132,77 @@ export default function HomeScreen() {
           onShopNow={(banner) => console.log("Shop now:", banner.subtitle)}
         />
 
-        <PromoStrip />
+        <HomepageStatus loading={homepageLoading} error={homepageError} />
 
-        <AgeRow
-          categories={ageGroups}
-          onPress={(category) =>
-            console.log("Navigate to age group:", category.handle)
-          }
-        />
+        <PromoStrip items={promoItems} />
 
-        <TopPicksSection
-          products={topPicksProducts}
-          onSeeAll={() => console.log("See all top picks")}
-          onProductPress={(product) =>
-            console.log("Navigate to product:", product.id)
-          }
-          onWishlist={(id, value) => console.log("Wishlist", id, value)}
-        />
+        {ageGroups.length > 0 && (
+          <AgeRow
+            categories={ageGroups}
+            onPress={(category) =>
+              console.log("Navigate to age group:", category.handle)
+            }
+          />
+        )}
 
-        <ShopCategorySection
-          categories={shopCategories}
-          onPress={(category) =>
-            console.log("Navigate to shop category:", category.handle)
-          }
-        />
+        {topPicksProducts.length > 0 && (
+          <TopPicksSection
+            products={topPicksProducts}
+            onSeeAll={() => console.log("See all top picks")}
+            onProductPress={(product) =>
+              console.log("Navigate to product:", product.id)
+            }
+            onWishlist={(id, value) => console.log("Wishlist", id, value)}
+          />
+        )}
 
-        <ExploreStylesSection
-          items={exploreStylesState}
-          onPress={(style) =>
-            console.log("Navigate to explore style:", style.handle)
-          }
-        />
+        {shopCategories.length > 0 && (
+          <ShopCategorySection
+            categories={shopCategories}
+            onPress={(category) =>
+              console.log("Navigate to shop category:", category.handle)
+            }
+          />
+        )}
 
-        <TinyEssentialsSection
-          items={tinyEssentialsState}
-          onPress={(item) =>
-            console.log("Navigate to tiny essential:", item.handle)
-          }
-        />
+        {exploreStylesState.length > 0 && (
+          <ExploreStylesSection
+            items={exploreStylesState}
+            onPress={(style) =>
+              console.log("Navigate to explore style:", style.handle)
+            }
+          />
+        )}
 
-        <OurBrandsSection
-          brands={ourBrandsState}
-          onPress={(brand) => console.log("Navigate to brand:", brand.handle)}
-        />
+        {tinyEssentialsState.length > 0 && (
+          <TinyEssentialsSection
+            items={tinyEssentialsState}
+            onPress={(item) =>
+              console.log("Navigate to tiny essential:", item.handle)
+            }
+          />
+        )}
 
-        <LatestCollectionSection
-          products={latestCollectionProducts}
-          onSeeAll={() => console.log("See all latest collection")}
-          onProductPress={(product) =>
-            console.log("Navigate to product:", product.id)
-          }
-          onWishlist={(id, value) =>
-            console.log("Latest collection wishlist", id, value)
-          }
-        />
+        {ourBrandsState.length > 0 && (
+          <OurBrandsSection
+            brands={ourBrandsState}
+            onPress={(brand) => console.log("Navigate to brand:", brand.handle)}
+          />
+        )}
 
-        <View style={{ padding: 16 }}>
-          <Text
-            style={{
-              fontSize: 18,
-              fontWeight: "bold",
-              marginBottom: 12,
-              color: COLORS.textDark,
-            }}
-          >
-            Shopify Products
-          </Text>
+        {latestCollectionProducts.length > 0 && (
+          <LatestCollectionSection
+            products={latestCollectionProducts}
+            onSeeAll={() => console.log("See all latest collection")}
+            onProductPress={(product) =>
+              console.log("Navigate to product:", product.id)
+            }
+            onWishlist={(id, value) =>
+              console.log("Latest collection wishlist", id, value)
+            }
+          />
+        )}
 
-          {error ? (
-            <View
-              style={{
-                backgroundColor: "#ffebee",
-                padding: 12,
-                borderRadius: 6,
-              }}
-            >
-              <Text style={{ color: "#c62828", fontWeight: "600" }}>
-                Error:
-              </Text>
-              <Text style={{ color: "#c62828", fontSize: 12, marginTop: 4 }}>
-                {error}
-              </Text>
-            </View>
-          ) : loading ? (
-            <Text style={{ color: COLORS.textLight }}>Loading products...</Text>
-          ) : shopifyProducts.length > 0 ? (
-            shopifyProducts.map((product) => (
-              <View
-                key={product.node.id}
-                style={{
-                  marginBottom: 12,
-                  padding: 12,
-                  backgroundColor: COLORS.white,
-                  borderRadius: 8,
-                  borderWidth: 1,
-                  borderColor: COLORS.border,
-                }}
-              >
-                {product.node.featuredImage?.url && (
-                  <Image
-                    source={{ uri: product.node.featuredImage.url }}
-                    style={{
-                      width: "100%",
-                      height: 200,
-                      borderRadius: 6,
-                      marginBottom: 8,
-                    }}
-                    resizeMode="cover"
-                  />
-                )}
-
-                <Text
-                  style={{
-                    fontSize: 14,
-                    fontWeight: "600",
-                    color: COLORS.textDark,
-                  }}
-                >
-                  {product.node.title}
-                </Text>
-
-                <Text
-                  style={{
-                    fontSize: 12,
-                    color: COLORS.textLight,
-                    marginTop: 4,
-                  }}
-                >
-                  {product.node.handle}
-                </Text>
-
-                <Text
-                  style={{
-                    fontSize: 14,
-                    fontWeight: "bold",
-                    color: COLORS.blue,
-                    marginTop: 8,
-                  }}
-                >
-                  {product.node.priceRange.minVariantPrice.amount}{" "}
-                  {product.node.priceRange.minVariantPrice.currencyCode}
-                </Text>
-              </View>
-            ))
-          ) : (
-            <View style={{ gap: 8 }}>
-              <Text style={{ color: COLORS.textLight }}>No products found</Text>
-              {rawResponse ? (
-                <View
-                  style={{
-                    backgroundColor: "#f4f4f4",
-                    padding: 12,
-                    borderRadius: 8,
-                    marginTop: 8,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      color: COLORS.textMid,
-                      marginBottom: 6,
-                    }}
-                  >
-                    Raw Shopify response:
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 11,
-                      color: COLORS.textLight,
-                      lineHeight: 16,
-                    }}
-                  >
-                    {rawResponse}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          )}
-        </View>
       </ScrollView>
 
       <BottomTabs active={activeTab} onTab={setActiveTab} />
@@ -1987,6 +1317,11 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 36,
     borderBottomRightRadius: 36,
   },
+  heroLoadingContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.offWhite,
+  },
   heroSlide: {
     width: SCREEN_W,
     height: 458,
@@ -2028,7 +1363,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     zIndex: 2,
-    paddingRight: 8,
+    paddingRight: 4,
   },
   heroPill: {
     alignSelf: "flex-start",
@@ -2071,7 +1406,23 @@ const styles = StyleSheet.create({
     color: COLORS.textMid,
     fontWeight: "700",
     fontFamily: FONT,
-    marginBottom: 18,
+    marginBottom: 10,
+  },
+  heroCategories: {
+    maxWidth: 180,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 5,
+    marginBottom: 14,
+  },
+  heroCategoryText: {
+    fontSize: 11,
+    color: COLORS.textDark,
+    fontWeight: "900",
+    textTransform: "uppercase",
+    letterSpacing: 1,
+    fontFamily: FONT,
   },
   heroCta: {
     alignSelf: "flex-start",
@@ -2089,23 +1440,42 @@ const styles = StyleSheet.create({
     color: COLORS.white,
     fontFamily: FONT,
   },
+  heroFeatures: {
+    maxWidth: 190,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 6,
+    marginTop: 10,
+  },
+  heroFeatureItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  heroFeatureText: {
+    fontSize: 9,
+    color: COLORS.textDark,
+    fontWeight: "900",
+    textTransform: "uppercase",
+    fontFamily: FONT,
+  },
   heroImageCol: {
-    width: 182,
+    width: 210,
     justifyContent: "flex-end",
     alignItems: "center",
     paddingBottom: 3,
   },
   heroImageBackCard: {
     position: "absolute",
-    bottom: 18,
-    width: 146,
-    height: 216,
+    bottom: 20,
+    width: 176,
+    height: 212,
     borderRadius: 30,
     transform: [{ rotate: "8deg" }],
   },
   heroImageFrame: {
-    width: 164,
-    height: 254,
+    width: 196,
+    height: 232,
     borderRadius: 30,
     overflow: "hidden",
     backgroundColor: COLORS.white,
@@ -2120,6 +1490,7 @@ const styles = StyleSheet.create({
   heroImage: {
     width: "100%",
     height: "100%",
+    backgroundColor: COLORS.white,
   },
   heroImageBadge: {
     position: "absolute",
@@ -2140,42 +1511,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     fontFamily: FONT,
   },
-  heroDots: {
-    position: "absolute",
-    bottom: 18,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroDotsTrack: {
-    width: HERO_DOT_SIZE * HERO_BANNERS.length + HERO_DOT_GAP * 2,
-    height: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    overflow: "hidden",
-  },
-  heroDotIdle: {
-    width: HERO_DOT_SIZE,
-    height: HERO_DOT_SIZE,
-    borderRadius: HERO_DOT_SIZE / 2,
-    backgroundColor: "rgba(255,255,255,0.9)",
-    borderWidth: 1,
-  },
-  heroDropDot: {
-    position: "absolute",
-    left: 0,
-    top: 6,
-    width: HERO_DOT_SIZE,
-    height: HERO_DOT_SIZE,
-    borderRadius: HERO_DOT_SIZE / 2,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 7,
-    elevation: 4,
-  },
-
   promoStrip: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -2207,6 +1542,32 @@ const styles = StyleSheet.create({
     color: COLORS.blue,
     fontWeight: "800",
     fontFamily: FONT,
+    textAlign: "center",
+    flexShrink: 1,
+  },
+
+  homepageStatus: {
+    marginTop: 14,
+    marginHorizontal: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  homepageStatusText: {
+    flex: 1,
+    fontSize: 11.5,
+    color: COLORS.textMid,
+    fontWeight: "700",
+    fontFamily: FONT,
+  },
+  homepageStatusError: {
+    color: COLORS.sale,
   },
 
   sectionBlock: {
@@ -2436,6 +1797,7 @@ const styles = StyleSheet.create({
   categoryFeatureCard: {
     marginHorizontal: 16,
     marginBottom: 14,
+    height: 330,
     borderRadius: 28,
     overflow: "hidden",
     backgroundColor: COLORS.white,
@@ -2551,6 +1913,7 @@ const styles = StyleSheet.create({
   },
   categoryCard: {
     width: (SCREEN_W - 44) / 2,
+    height: 210,
     borderRadius: 24,
     backgroundColor: COLORS.white,
     borderWidth: 1,
@@ -2564,6 +1927,7 @@ const styles = StyleSheet.create({
   },
   categoryMiniImageWrap: {
     height: 112,
+    width: "100%",
     borderRadius: 20,
     overflow: "hidden",
     position: "relative",
@@ -2598,8 +1962,10 @@ const styles = StyleSheet.create({
     fontFamily: FONT,
   },
   categoryCardFooter: {
+    flex: 1,
     paddingTop: 10,
     paddingHorizontal: 2,
+    justifyContent: "space-between",
   },
   categoryLabel: {
     fontSize: 12.8,
@@ -2607,7 +1973,7 @@ const styles = StyleSheet.create({
     color: COLORS.textDark,
     fontFamily: FONT,
     lineHeight: 16.5,
-    minHeight: 34,
+    height: 34,
     marginBottom: 7,
   },
   categoryShopRow: {
@@ -2619,6 +1985,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 9,
     paddingVertical: 5,
+    minHeight: 28,
   },
   categoryShopHint: {
     fontSize: 10.5,
